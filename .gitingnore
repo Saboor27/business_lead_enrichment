@@ -1,0 +1,9 @@
+# Saved login sessions and scraped data: never commit these
+.cookies/
+data/
+*.xlsx
+*.pkl
+
+__pycache__/
+.pytest_cache/
+.venv/
