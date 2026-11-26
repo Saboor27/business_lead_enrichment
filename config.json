@@ -1,0 +1,89 @@
+{
+  "skip_companies": [],
+
+  "browser": {
+    "page_load_timeout_seconds": 60,
+    "chrome": {
+      "binary_path": null,
+      "driver_path": null,
+      "headless": false,
+      "arguments": [
+        "--disable-gpu",
+        "--no-sandbox",
+        "--start-maximized",
+        "--disable-infobars",
+        "--disable-extensions",
+        "--disable-blink-features=AutomationControlled"
+      ]
+    },
+    "firefox": {
+      "binary_path": null,
+      "driver_path": null,
+      "headless": true,
+      "preferences": {
+        "dom.webdriver.enabled": false,
+        "useAutomationExtension": false
+      }
+    }
+  },
+
+  "collect": {
+    "base_url": "https://clutch.co/us/agencies/design",
+    "start_page": 1,
+    "num_pages": 5,
+    "output_file": "data/companies.xlsx",
+    "sheet_name": "Companies",
+    "listing_wait_seconds": 30,
+    "profile_wait_seconds": 60,
+    "redirect_timeout_seconds": 5,
+    "page_delay_seconds": [1, 3],
+    "profile_browser": "firefox",
+    "selectors": {
+      "card": "li.provider-list-item",
+      "name": "h3.provider__title",
+      "location": "span.locality",
+      "profile_link": "a.provider__cta-link",
+      "website_link": "a.website-link__item",
+      "profile_visit_website": "li.profile-quick-menu__visit-website"
+    }
+  },
+
+  "enrich": {
+    "input_file": "data/companies.xlsx",
+    "sheet_name": "Companies",
+    "output_file": "data/companies_enriched.xlsx",
+    "output_sheet_name": "Enriched",
+    "start_row": 0,
+    "end_row": null,
+    "save_every": 25,
+    "website": {
+      "request_timeout_seconds": 30,
+      "contact_paths": ["/contact/", "/contact-us/"],
+      "page_load_wait_seconds": 10,
+      "scroll_step_px": 500,
+      "scroll_pause_seconds": 0.25,
+      "random_delay_seconds": [1, 3],
+      "excluded_email_patterns": ["sales@", "support@", "customer@", "possible.", "noreply@", "info@", "hi@", "hello@"]
+    },
+    "social": {
+      "facebook": {
+        "enabled": true,
+        "home_url": "https://www.facebook.com/",
+        "login_url": "https://www.facebook.com/login",
+        "cookies_file": ".cookies/facebook.json",
+        "wait_selector": "div.x1yztbdb",
+        "wait_seconds": 30,
+        "email_selector": ".x1yztbdb .html-div .x1n2onr6 .xieb3on .x9f619 span[dir='auto']"
+      },
+      "instagram": {
+        "enabled": true,
+        "home_url": "https://www.instagram.com/",
+        "login_url": "https://www.instagram.com/accounts/login/",
+        "cookies_file": ".cookies/instagram.json",
+        "wait_selector": "span.x1lliihq",
+        "wait_seconds": 30,
+        "email_selector": null
+      }
+    }
+  }
+}
