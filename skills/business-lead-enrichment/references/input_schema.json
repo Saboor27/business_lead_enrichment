@@ -28,8 +28,7 @@
     "requested_prospects": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 500,
-      "description": "Maximum desired number of prospect records. The limit is a contract validation bound, not a promise of source coverage."
+      "description": "Desired number of prospect records. No Agensi or platform maximum is specified by this contract; providers or runtime may impose practical limits that must be disclosed."
     },
     "qualification": {
       "type": "object",
@@ -37,12 +36,12 @@
         "minimum_company_size_employees": {
           "type": "integer",
           "minimum": 0,
-          "description": "Minimum employee count, evaluated only if a source provides usable company-size evidence."
+          "description": "Minimum employee count, evaluated only if a source provides usable company-size evidence. If both minimum and maximum are supplied, this value must not exceed maximum_company_size_employees; enforce this cross-field rule in application-level validation."
         },
         "maximum_company_size_employees": {
           "type": "integer",
           "minimum": 0,
-          "description": "Maximum employee count, evaluated only if a source provides usable company-size evidence."
+          "description": "Maximum employee count, evaluated only if a source provides usable company-size evidence. If both minimum and maximum are supplied, minimum_company_size_employees must not exceed this value; enforce this cross-field rule in application-level validation."
         },
         "required_contact_fields": {
           "type": "array",
@@ -51,7 +50,7 @@
             "type": "string",
             "enum": ["public_email", "website", "phone"]
           },
-          "description": "Contact fields that should be present for a prospect to satisfy the contact requirement."
+          "description": "Contact fields requested as explicit qualification criteria."
         },
         "required_social_presence": {
           "type": "array",
@@ -60,7 +59,7 @@
             "type": "string",
             "enum": ["facebook", "instagram"]
           },
-          "description": "Social profiles whose publicly accessible presence is requested. Availability is not guaranteed."
+          "description": "Social profiles requested as explicit qualification criteria. Publicly accessible presence is not guaranteed."
         },
         "other_criteria": {
           "type": "array",
@@ -72,23 +71,7 @@
         }
       },
       "additionalProperties": false,
-      "allOf": [
-        {
-          "if": {
-            "required": ["minimum_company_size_employees", "maximum_company_size_employees"]
-          },
-          "then": {
-            "properties": {
-              "minimum_company_size_employees": {
-                "maximum": {
-                  "$data": "1/maximum_company_size_employees"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "description": "Optional prospect qualification requirements."
+      "description": "Optional prospect qualification requirements. Cross-field employee-size ordering is validated by application logic, not this standard JSON Schema."
     },
     "output_format": {
       "type": "string",
@@ -96,11 +79,19 @@
       "description": "Preferred representation. Actual delivery depends on the agent platform's documented capabilities."
     }
   },
-  "anyOf": [
-    { "required": ["agency_type"] },
-    { "required": ["industry"] },
-    { "required": ["target_country"] },
-    { "required": ["target_location"] }
+  "allOf": [
+    {
+      "anyOf": [
+        { "required": ["agency_type"] },
+        { "required": ["industry"] }
+      ]
+    },
+    {
+      "anyOf": [
+        { "required": ["target_country"] },
+        { "required": ["target_location"] }
+      ]
+    }
   ],
   "additionalProperties": false
 }

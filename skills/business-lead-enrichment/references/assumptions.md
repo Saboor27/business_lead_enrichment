@@ -20,12 +20,19 @@ The above are format-level facts only; they do not imply script execution, tool 
 ## Design decisions for this project
 
 - Keep the skill separate from the existing `leadscraper` application.
-- Make discovery providers interchangeable; Clutch is a possible first source, not a permanent dependency.
+- A valid normalized input requires at least one of agency_type or industry and at least one of target_country or target_location. Other input fields are optional.
+- If both company-size bounds are supplied, minimum must not exceed maximum; this cross-field rule is enforced by application-level validation, not standard JSON Schema.
+- Do not impose or imply an Agensi/platform maximum on requested prospect count.
+- Make discovery providers interchangeable; Clutch is a possible source, not a permanent dependency.
 - Keep enrichment separate from discovery and make it optional.
-- Represent unavailable or unobserved values explicitly; do not fabricate them.
+- Represent unavailable or unobserved values explicitly using not_found, unavailable, not_checked, or unknown as applicable; do not fabricate them.
 - Include social profile links and follower counts only when publicly accessible through a source that is available and permitted.
 - Never request or store social-media passwords, cookies, personal browser profiles, or sessions.
 - Use JSON Schema Draft 2020-12 for the input and output contracts. JSON is the canonical result representation; a requested CSV representation does not guarantee platform file delivery.
+- Qualification status means: qualified = all explicit criteria met; not_qualified = at least one not met; partial = at least one met and at least one unknown/not_checked, with none not met; unknown = no criteria supplied or none evaluable.
+- Run processing status is separate: completed = requested stages completed without material gaps; partial = one or more requested stages/records incomplete; failed = fatal failure prevented a usable result set.
+- Result counts are unique returned records after deduplication, partitioned into qualified, not_qualified, partial, and unknown; they do not imply the requested number was found.
+- Keep each source observation once in provenance and associate important fields with source IDs through field_sources.
 - Keep this phase documentation/schema-only. It includes no scraping code, dependencies, credentials, or Agensi tool integration.
 
 These are product decisions, not claims about Agensi requirements.

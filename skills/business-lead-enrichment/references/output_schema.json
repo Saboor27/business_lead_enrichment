@@ -17,17 +17,19 @@
         "processing_status": {
           "type": "string",
           "enum": ["completed", "partial", "failed"],
-          "description": "Overall state of processing; partial indicates that some stages or records were unavailable."
+          "description": "Run status: completed means requested stages completed without material gaps; partial means one or more requested stages or records could not be completed; failed means a fatal failure prevented a usable result set. This is separate from individual qualification status."
         },
         "result_counts": {
           "type": "object",
-          "required": ["returned", "qualified", "not_qualified", "unknown_or_partial"],
+          "required": ["returned", "qualified", "not_qualified", "partial", "unknown"],
           "properties": {
-            "returned": { "type": "integer", "minimum": 0 },
-            "qualified": { "type": "integer", "minimum": 0 },
-            "not_qualified": { "type": "integer", "minimum": 0 },
-            "unknown_or_partial": { "type": "integer", "minimum": 0 }
+            "returned": { "type": "integer", "minimum": 0, "description": "Number of unique prospect records actually returned after deduplication." },
+            "qualified": { "type": "integer", "minimum": 0, "description": "Returned records with qualification_status qualified." },
+            "not_qualified": { "type": "integer", "minimum": 0, "description": "Returned records with qualification_status not_qualified." },
+            "partial": { "type": "integer", "minimum": 0, "description": "Returned records with qualification_status partial." },
+            "unknown": { "type": "integer", "minimum": 0, "description": "Returned records with qualification_status unknown." }
           },
+          "description": "The four qualification-status counts must sum to returned. Counts describe records actually returned and do not imply that requested_prospects were found.",
           "additionalProperties": false
         },
         "started_at": {
@@ -64,7 +66,8 @@
         "field": { "type": "string", "minLength": 1 },
         "status": {
           "type": "string",
-          "enum": ["not_found", "unavailable", "not_checked", "unknown"]
+          "enum": ["not_found", "unavailable", "not_checked", "unknown"],
+          "description": "not_found: checked successfully but absent; unavailable: could not access/retrieve; not_checked: not attempted; unknown: available evidence is insufficient to determine the value."
         },
         "reason": { "type": "string" }
       },
@@ -72,8 +75,13 @@
     },
     "provenance": {
       "type": "object",
-      "required": ["provider"],
+      "required": ["id", "provider"],
       "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable identifier within this result set, referenced by field_sources."
+        },
         "provider": {
           "type": "string",
           "minLength": 1,
@@ -84,12 +92,21 @@
           "type": "string",
           "format": "date-time"
         },
-        "fields": {
-          "type": "array",
-          "items": { "type": "string" },
-          "uniqueItems": true
-        },
         "note": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "fieldSource": {
+      "type": "object",
+      "required": ["field", "source_ids"],
+      "properties": {
+        "field": { "type": "string", "minLength": 1 },
+        "source_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
       },
       "additionalProperties": false
     },
@@ -120,10 +137,11 @@
         "qualification_status",
         "qualification_reasons",
         "missing_or_unavailable_fields",
-        "provenance"
+        "provenance",
+        "field_sources"
       ],
       "properties": {
-        "company_name": { "type": ["string", "null"] },
+        "company_name": { "type": "string", "minLength": 1 },
         "location": { "type": ["string", "null"] },
         "website": { "$ref": "#/$defs/nullableUri" },
         "public_email_addresses": {
@@ -153,7 +171,8 @@
         },
         "qualification_status": {
           "type": "string",
-          "enum": ["qualified", "not_qualified", "partial", "unknown"]
+          "enum": ["qualified", "not_qualified", "partial", "unknown"],
+          "description": "qualified: all explicit criteria met; not_qualified: at least one criterion not met; partial: at least one met and at least one unknown/not_checked, with none not met; unknown: no explicit criteria supplied or none evaluable."
         },
         "qualification_reasons": {
           "type": "array",
@@ -165,7 +184,13 @@
         },
         "provenance": {
           "type": "array",
-          "items": { "$ref": "#/$defs/provenance" }
+          "items": { "$ref": "#/$defs/provenance" },
+          "description": "One record per source observation/provider, not a repeated copy of the full prospect record."
+        },
+        "field_sources": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/fieldSource" },
+          "description": "Maps important field names (for example company_name, website, public_email_addresses, or facebook_url) to provenance IDs. Every referenced ID must exist in this prospect's provenance array."
         }
       },
       "additionalProperties": false
