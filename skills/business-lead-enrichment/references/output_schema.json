@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/business-lead-enrichment-output.schema.json",
+  "title": "Business Lead Enrichment results",
+  "description": "Normalized prospect records, field availability, qualification outcomes, provenance, and run metadata.",
+  "type": "object",
+  "required": ["metadata", "prospects"],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "required": ["request_summary", "processing_status", "result_counts"],
+      "properties": {
+        "request_summary": {
+          "type": "string",
+          "description": "Concise summary of the interpreted customer request."
+        },
+        "processing_status": {
+          "type": "string",
+          "enum": ["completed", "partial", "failed"],
+          "description": "Overall state of processing; partial indicates that some stages or records were unavailable."
+        },
+        "result_counts": {
+          "type": "object",
+          "required": ["returned", "qualified", "not_qualified", "unknown_or_partial"],
+          "properties": {
+            "returned": { "type": "integer", "minimum": 0 },
+            "qualified": { "type": "integer", "minimum": 0 },
+            "not_qualified": { "type": "integer", "minimum": 0 },
+            "unknown_or_partial": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "prospects": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/prospect" }
+    }
+  },
+  "$defs": {
+    "nullableUri": {
+      "anyOf": [
+        { "type": "string", "format": "uri" },
+        { "type": "null" }
+      ]
+    },
+    "fieldAvailability": {
+      "type": "object",
+      "required": ["field", "status"],
+      "properties": {
+        "field": { "type": "string", "minLength": 1 },
+        "status": {
+          "type": "string",
+          "enum": ["not_found", "unavailable", "not_checked", "unknown"]
+        },
+        "reason": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["provider"],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name or description of the source/provider actually used; not a claim of platform integration."
+        },
+        "source_url": { "$ref": "#/$defs/nullableUri" },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "fields": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "note": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "qualificationReason": {
+      "type": "object",
+      "required": ["criterion", "status", "explanation"],
+      "properties": {
+        "criterion": { "type": "string", "minLength": 1 },
+        "status": {
+          "type": "string",
+          "enum": ["met", "not_met", "unknown", "not_checked"]
+        },
+        "explanation": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "prospect": {
+      "type": "object",
+      "required": [
+        "company_name",
+        "location",
+        "website",
+        "public_email_addresses",
+        "facebook_url",
+        "instagram_url",
+        "facebook_followers",
+        "instagram_followers",
+        "qualification_status",
+        "qualification_reasons",
+        "missing_or_unavailable_fields",
+        "provenance"
+      ],
+      "properties": {
+        "company_name": { "type": ["string", "null"] },
+        "location": { "type": ["string", "null"] },
+        "website": { "$ref": "#/$defs/nullableUri" },
+        "public_email_addresses": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "format": "email" }
+        },
+        "facebook_url": { "$ref": "#/$defs/nullableUri" },
+        "instagram_url": { "$ref": "#/$defs/nullableUri" },
+        "facebook_followers": {
+          "anyOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "null" }
+          ]
+        },
+        "instagram_followers": {
+          "anyOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "null" }
+          ]
+        },
+        "company_size_employees": {
+          "anyOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "null" }
+          ]
+        },
+        "qualification_status": {
+          "type": "string",
+          "enum": ["qualified", "not_qualified", "partial", "unknown"]
+        },
+        "qualification_reasons": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/qualificationReason" }
+        },
+        "missing_or_unavailable_fields": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/fieldAvailability" }
+        },
+        "provenance": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/provenance" }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
