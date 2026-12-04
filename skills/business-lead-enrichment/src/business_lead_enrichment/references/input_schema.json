@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/business-lead-enrichment-input.schema.json",
+  "title": "Business Lead Enrichment request",
+  "description": "Normalized customer requirements for agency prospect discovery and qualification.",
+  "type": "object",
+  "properties": {
+    "agency_type": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Agency type sought, such as design agency or digital marketing agency."
+    },
+    "industry": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Industry or industries the target agency serves."
+    },
+    "target_country": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Country in which the agency is located or operates, as clarified with the user."
+    },
+    "target_location": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Requested city, region, market, or other geographic area."
+    },
+    "requested_prospects": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Desired number of prospect records. No Agensi or platform maximum is specified by this contract; providers or runtime may impose practical limits that must be disclosed."
+    },
+    "qualification": {
+      "type": "object",
+      "properties": {
+        "minimum_company_size_employees": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Minimum employee count, evaluated only if a source provides usable company-size evidence. If both minimum and maximum are supplied, this value must not exceed maximum_company_size_employees; enforce this cross-field rule in application-level validation."
+        },
+        "maximum_company_size_employees": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum employee count, evaluated only if a source provides usable company-size evidence. If both minimum and maximum are supplied, minimum_company_size_employees must not exceed this value; enforce this cross-field rule in application-level validation."
+        },
+        "required_contact_fields": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["public_email", "website", "phone"]
+          },
+          "description": "Contact fields requested as explicit qualification criteria."
+        },
+        "required_social_presence": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["facebook", "instagram"]
+          },
+          "description": "Social profiles requested as explicit qualification criteria. Publicly accessible presence is not guaranteed."
+        },
+        "other_criteria": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Additional explicit criteria. Clarify criteria that cannot be evaluated consistently."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Optional prospect qualification requirements. Cross-field employee-size ordering is validated by application logic, not this standard JSON Schema."
+    },
+    "output_format": {
+      "type": "string",
+      "enum": ["json", "csv"],
+      "description": "Preferred representation. Actual delivery depends on the agent platform's documented capabilities."
+    }
+  },
+  "allOf": [
+    {
+      "anyOf": [
+        { "required": ["agency_type"] },
+        { "required": ["industry"] }
+      ]
+    },
+    {
+      "anyOf": [
+        { "required": ["target_country"] },
+        { "required": ["target_location"] }
+      ]
+    }
+  ],
+  "additionalProperties": false
+}

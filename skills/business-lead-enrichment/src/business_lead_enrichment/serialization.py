@@ -314,7 +314,7 @@ def validate_output(
 
     if schema_path is None:
         schema_path = (
-            Path(__file__).resolve().parents[2]
+            Path(__file__).resolve().parent
             / "references"
             / "output_schema.json"
         )

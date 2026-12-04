@@ -12,6 +12,7 @@ requires-python = ">=3.10"
 dependencies = [
     "beautifulsoup4>=4.12,<5",
     "jsonschema>=4.20,<5",
+    "requests>=2.31,<3",
 ]
 
 [project.optional-dependencies]
@@ -28,3 +29,6 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.setuptools.package-data]
+business_lead_enrichment = ["references/*.json"]

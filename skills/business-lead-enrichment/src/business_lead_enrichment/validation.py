@@ -11,7 +11,7 @@ from .models import ValidationIssue, ValidationResult
 
 
 DEFAULT_SCHEMA_PATH = (
-    Path(__file__).resolve().parents[2]
+    Path(__file__).resolve().parent
     / "references"
     / "input_schema.json"
 )

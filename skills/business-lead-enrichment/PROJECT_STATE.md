@@ -174,21 +174,45 @@ The discovery/provider adapter is not implemented yet.
 
 Important: `run_workflow(request, records)` and `run_workflow_output(request, records)` require records to be supplied already. They do not discover prospects.
 
-## 6. Git state and completed stages
 
-Last known Git state (2026-12-04):
+## 6. Git State and Completed Stages
+
+### Current Git State
+
+Stage 6 packaging changes have been implemented and tested locally but have not yet been committed.
+
+The latest committed Git history must be checked with `git log` before making further changes.
+
+Last recorded Git history (2026-12-04):
 
 ```text
-8d584e8 (HEAD -> main, origin/main, origin/HEAD) Add qualification explanations and JSON serialization
+8d584e8 Add qualification explanations and JSON serialization
 f297f8b Integrate end-to-end lead enrichment workflow
 f381605 Implement website fetching and enrichment
 274e2c6 Implement prospect qualification and deduplication
 d698d38 Implement skill foundation and request validation
 ```
+### Completed Stages
 
-Last reported local working tree was clean. Always verify current state before making changes.
+Stages 1–5 are implemented in the existing Git history.
 
-### Completed stages
+Stage 6 — Packaging and Execution Readiness:
+
+- Added `requests>=2.31,<3` to core dependencies because the workflow imports website-fetching functionality.
+- Configured setuptools to include JSON schemas in the installed package.
+- Added packaged copies of `input_schema.json` and `output_schema.json`.
+- Updated schema loaders to resolve files relative to the installed Python package.
+- Built and installed the wheel in a separate virtual environment.
+- Verified imports and schema loading outside the source repository.
+- Executed the installed workflow successfully using a test record.
+- Ran the project test suite: 98 tests passed.
+- `git diff --check` reported no whitespace errors.
+
+The installed workflow test used a record without a website. It correctly returned partial processing status and unknown qualification status.
+
+Important limitation: Stage 6 verifies packaging and execution of the existing workflow. It does not implement business discovery, a provider integration, or Agensi marketplace execution.
+
+Stage 6 changes are not committed yet.
 
 1. **Foundation and request validation** — commit `d698d38`.
 2. **Qualification and deduplication** — commit `274e2c6`.
@@ -218,18 +242,45 @@ Findings to verify and address:
 
 Treat these as audit findings and risks, not as fixes already made.
 
-## 8. Current `pyproject.toml` facts
 
-The skill's current packaging configuration has:
-- core dependencies: `beautifulsoup4>=4.12,<5`, `jsonschema>=4.20,<5`;
-- optional `test` extra: pytest;
-- optional `fetch` extra: requests;
-- setuptools package discovery from `src`;
-- no explicit package-data configuration for schemas.
+## 8. Packaging and Dependencies
 
-The source imports `requests` in `src/business_lead_enrichment/enrichment/fetch.py`. `workflow.py` imports the website pipeline through the enrichment modules at import time.
+The project uses a `src/` package layout.
 
-`validation.py` and `serialization.py` load schemas from the sibling `references/` directory using paths relative to the source package. Wheel contents have not yet been checked.
+Core dependencies:
+
+- beautifulsoup4
+- jsonschema
+- requests
+
+The `test` optional dependency group contains pytest.
+
+The optional `fetch` dependency group still declares requests. This is redundant because requests is now a core dependency, but it does not prevent installation.
+
+Setuptools package data is configured to include:
+
+`business_lead_enrichment/references/*.json`
+
+The packaged schemas are located at:
+
+- `src/business_lead_enrichment/references/input_schema.json`
+- `src/business_lead_enrichment/references/output_schema.json`
+
+The original schema files remain in:
+
+`skills/business-lead-enrichment/references/`
+
+The validation and serialization modules resolve schemas relative to their installed package directory.
+
+Stage 6 verification:
+
+- Wheel built successfully.
+- Packaged schemas were present in the installed environment.
+- Package imports succeeded outside the repository.
+- Schema loading and output validation succeeded.
+- Installed workflow execution succeeded.
+
+These checks do not demonstrate business discovery or provider integration.
 
 ## 9. Current `SKILL.md` facts
 
@@ -237,56 +288,44 @@ The source imports `requests` in `src/business_lead_enrichment/enrichment/fetch.
 
 However, it is currently more of a workflow specification than an executable invocation guide. An actual execution path must be designed and tested without inventing platform-specific APIs.
 
-## 10. Roadmap — next work
+## 10. Immediate Next Task
 
-### Immediate next task: Stage 6 — packaging and execution readiness
+### Stage 7 — Provider Interface and Discovery
 
-Do not implement discovery yet. First verify packaging.
+The next stage is to design and implement a provider-independent business discovery interface.
 
-The user was asked to run these commands from the repository root:
+Planned sequence:
 
-```bash
-cd skills/business-lead-enrichment
+1. Inspect the existing repository and Git state before making changes.
+2. Define the discovery provider interface and its expected input/output contract.
+3. Create provider contract tests.
+4. Implement a provider using publicly accessible and permitted business information.
+5. Integrate discovery with the existing workflow.
 
-python -m pip wheel . --no-deps --wheel-dir /tmp/ble-wheel
+Preserve the existing architecture.
 
-unzip -l /tmp/ble-wheel/business_lead_enrichment-0.1.0-py3-none-any.whl
-```
+Do not assume Agensi provides any API, integration, or capability until verified.
 
-The output has not yet been provided.
+Do not implement access-control bypasses or use credentials, cookies, or private sessions.
 
-Inspect the wheel contents to establish whether Python modules and required JSON schemas are included. Then test a clean installation/import and schema loading. Address the dependency and schema packaging issues with the smallest maintainable changes.
+The existing workflow currently accepts pre-supplied business records. Business discovery is not yet implemented.
 
-Potential direction (decide after verification):
-- move `requests` into core dependencies if the main workflow always requires it; or redesign imports if fetching should truly be optional;
-- package schemas as package data or deliberately establish a different reliable schema location;
-- test installation and workflow import from outside the source checkout, ideally in a clean virtual environment.
+## 11. How to Resume Work
 
-After packaging is reliable, proceed in this order:
+Start by reading this PROJECT_STATE.md file.
 
-1. Define a provider interface and contract tests.
-2. Implement one permitted discovery provider.
-3. Integrate discovery with enrichment, qualification, deduplication and JSON output.
-4. Fix qualification validation and merge-aware deduplication.
-5. Add network budgets/rate limiting and strengthen provenance.
-6. Demonstrate repeatable execution in the actual target environment.
-7. Update `SKILL.md` with verified invocation instructions.
-8. Defer CSV, multiple providers, broad subpage crawling and follower-count collection until the MVP works.
+The next task is Stage 7 — Provider Interface and Discovery.
 
-## 11. How to resume in a new conversation
+Before implementation:
 
-Start a new conversation inside the ChatGPT Project and say:
+1. Inspect `git status --short`.
+2. Inspect `git log -5 --oneline`.
+3. Review only the files relevant to the provider interface and workflow integration.
+4. Preserve existing architecture and decisions.
 
-> Continue the Business Lead Enrichment Agent Skill project. Read `PROJECT_STATE.md` first and follow the project instructions. We are at Stage 6: packaging and execution readiness. The wheel inspection output is the next missing evidence. Do not ask me to resend files already documented or available in the project.
+Implement one manageable step at a time and run relevant tests before proceeding.
 
-At the start of a resumed session, if necessary, ask for only:
-
-```bash
-git status --short
-git log -5 --oneline
-```
-
-Then request only the specific file or command output needed for the next decision.
+Do not assume that discovery or provider integration already exists.
 
 ## 12. Important integrity rules
 

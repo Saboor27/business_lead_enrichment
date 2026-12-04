@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/business-lead-enrichment-output.schema.json",
+  "title": "Business Lead Enrichment results",
+  "description": "Normalized prospect records, field availability, qualification outcomes, provenance, and run metadata.",
+  "type": "object",
+  "required": ["metadata", "prospects"],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "required": ["request_summary", "processing_status", "result_counts"],
+      "properties": {
+        "request_summary": {
+          "type": "string",
+          "description": "Concise summary of the interpreted customer request."
+        },
+        "processing_status": {
+          "type": "string",
+          "enum": ["completed", "partial", "failed"],
+          "description": "Run status: completed means requested stages completed without material gaps; partial means one or more requested stages or records could not be completed; failed means a fatal failure prevented a usable result set. This is separate from individual qualification status."
+        },
+        "result_counts": {
+          "type": "object",
+          "required": ["returned", "qualified", "not_qualified", "partial", "unknown"],
+          "properties": {
+            "returned": { "type": "integer", "minimum": 0, "description": "Number of unique prospect records actually returned after deduplication." },
+            "qualified": { "type": "integer", "minimum": 0, "description": "Returned records with qualification_status qualified." },
+            "not_qualified": { "type": "integer", "minimum": 0, "description": "Returned records with qualification_status not_qualified." },
+            "partial": { "type": "integer", "minimum": 0, "description": "Returned records with qualification_status partial." },
+            "unknown": { "type": "integer", "minimum": 0, "description": "Returned records with qualification_status unknown." }
+          },
+          "description": "The four qualification-status counts must sum to returned. Counts describe records actually returned and do not imply that requested_prospects were found.",
+          "additionalProperties": false
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "prospects": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/prospect" }
+    }
+  },
+  "$defs": {
+    "nullableUri": {
+      "anyOf": [
+        { "type": "string", "format": "uri" },
+        { "type": "null" }
+      ]
+    },
+    "fieldAvailability": {
+      "type": "object",
+      "required": ["field", "status"],
+      "properties": {
+        "field": { "type": "string", "minLength": 1 },
+        "status": {
+          "type": "string",
+          "enum": ["not_found", "unavailable", "not_checked", "unknown"],
+          "description": "not_found: checked successfully but absent; unavailable: could not access/retrieve; not_checked: not attempted; unknown: available evidence is insufficient to determine the value."
+        },
+        "reason": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["id", "provider"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable identifier within this result set, referenced by field_sources."
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name or description of the source/provider actually used; not a claim of platform integration."
+        },
+        "source_url": { "$ref": "#/$defs/nullableUri" },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "note": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "fieldSource": {
+      "type": "object",
+      "required": ["field", "source_ids"],
+      "properties": {
+        "field": { "type": "string", "minLength": 1 },
+        "source_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "qualificationReason": {
+      "type": "object",
+      "required": ["criterion", "status", "explanation"],
+      "properties": {
+        "criterion": { "type": "string", "minLength": 1 },
+        "status": {
+          "type": "string",
+          "enum": ["met", "not_met", "unknown", "not_checked"]
+        },
+        "explanation": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "prospect": {
+      "type": "object",
+      "required": [
+        "company_name",
+        "location",
+        "website",
+        "public_email_addresses",
+        "facebook_url",
+        "instagram_url",
+        "facebook_followers",
+        "instagram_followers",
+        "qualification_status",
+        "qualification_reasons",
+        "missing_or_unavailable_fields",
+        "provenance",
+        "field_sources"
+      ],
+      "properties": {
+        "company_name": { "type": "string", "minLength": 1 },
+        "location": { "type": ["string", "null"] },
+        "website": { "$ref": "#/$defs/nullableUri" },
+        "public_email_addresses": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "format": "email" }
+        },
+        "facebook_url": { "$ref": "#/$defs/nullableUri" },
+        "instagram_url": { "$ref": "#/$defs/nullableUri" },
+        "facebook_followers": {
+          "anyOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "null" }
+          ]
+        },
+        "instagram_followers": {
+          "anyOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "null" }
+          ]
+        },
+        "company_size_employees": {
+          "anyOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "null" }
+          ]
+        },
+        "qualification_status": {
+          "type": "string",
+          "enum": ["qualified", "not_qualified", "partial", "unknown"],
+          "description": "qualified: all explicit criteria met; not_qualified: at least one criterion not met; partial: at least one met and at least one unknown/not_checked, with none not met; unknown: no explicit criteria supplied or none evaluable."
+        },
+        "qualification_reasons": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/qualificationReason" }
+        },
+        "missing_or_unavailable_fields": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/fieldAvailability" }
+        },
+        "provenance": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/provenance" },
+          "description": "One record per source observation/provider, not a repeated copy of the full prospect record."
+        },
+        "field_sources": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/fieldSource" },
+          "description": "Maps important field names (for example company_name, website, public_email_addresses, or facebook_url) to provenance IDs. Every referenced ID must exist in this prospect's provenance array."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
