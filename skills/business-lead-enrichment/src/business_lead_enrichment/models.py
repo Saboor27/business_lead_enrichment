@@ -116,3 +116,12 @@ class WorkflowResult:
     counts: ProcessingCounts
     records: list[BusinessRecord] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+
+
+@dataclass
+class DiscoveryResult:
+    """Result returned by a business discovery provider."""
+
+    records: list[BusinessRecord] = field(default_factory=list)
+    processing_status: ProcessingStatus = "completed"
+    errors: list[str] = field(default_factory=list)
