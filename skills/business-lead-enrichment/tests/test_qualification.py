@@ -189,3 +189,44 @@ def test_no_criteria_produces_no_reasons():
 
     assert record.qualification_status == "unknown"
     assert record.qualification_reasons == []
+
+
+def test_empty_or_invalid_presence_values_are_not_met():
+    invalid_values = [
+        None,
+        "",
+        "   ",
+        [],
+        ["", "   "],
+        [None],
+        [123],
+        {},
+        123,
+    ]
+
+    for value in invalid_values:
+        record = make_record({
+            "email": FieldValue(value=value),
+        })
+
+        result = evaluate_qualification(
+            record,
+            {"required_contact_fields": ["public_email"]},
+        )
+
+        assert result == "unknown"
+        assert record.qualification_reasons[0].status == "not_checked"
+
+
+def test_non_empty_email_list_counts_as_present():
+    record = make_record({
+        "email": FieldValue(value=["hello@example.com"]),
+    })
+
+    result = evaluate_qualification(
+        record,
+        {"required_contact_fields": ["public_email"]},
+    )
+
+    assert result == "qualified"
+    assert record.qualification_reasons[0].status == "met"

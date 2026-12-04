@@ -38,7 +38,19 @@ def _evaluate_presence(
     if field.status == "unknown":
         return "unknown", "Available evidence is insufficient."
 
-    if field.value is None or field.value == "":
+    value = field.value
+
+    has_usable_value = (
+        isinstance(value, str) and bool(value.strip())
+    ) or (
+        isinstance(value, list)
+        and any(
+            isinstance(item, str) and item.strip()
+            for item in value
+        )
+    )
+
+    if not has_usable_value:
         return "not_checked", "No usable field value is available."
 
     return "met", "The required field was found."

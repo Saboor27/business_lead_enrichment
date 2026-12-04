@@ -252,25 +252,22 @@ There is no demonstrated end-to-end connection between Agensi discovery tools an
 
 ### Current Git State
 
-Last verified repository state on 2026-12-05:
+Last verified committed repository state on 2026-12-05:
 
 - Branch: `main`
-- Latest committed revision: `eb27c75`
+- Latest committed revision: `179a2a5`
 - Remote: `origin/main`
 - The latest committed revision was synchronized with the remote.
-- The working tree currently has two uncommitted modifications: `PROJECT_STATE.md` and `references/architecture.md`.
 
-Last verified committed history:
+Latest verified committed history:
 
 ```text
+179a2a5 Document Agensi integration boundary and limitations
 eb27c75 Update project state after Stage 7
 8a8f75b Add provider-independent discovery interface
 5f26018 Make business lead enrichment package installable
 8a37ec5 Add project state and development handoff
-8d584e8 Add qualification explanations and JSON serialization
 ```
-
-Recheck Git status and history before further changes. This is the last verified state, not a guarantee that the repository has not changed since.
 
 ### Completed stages
 
@@ -281,6 +278,7 @@ Recheck Git status and history before further changes. This is the last verified
 5. **Qualification explanations and JSON serialization** — commit `8d584e8`.
 6. **Packaging and execution readiness** — commit `5f26018`.
 7. **Provider-independent discovery interface** — commit `8a8f75b`.
+8. **Agensi integration boundary documentation** — commit `179a2a5`.
 
 ### Stage 6 — Packaging and execution readiness
 
@@ -349,8 +347,13 @@ The findings below describe the state at the time of that audit. Subsequent chan
 5. **Deduplication loses complementary evidence:** first matching record is retained; later records are dropped rather than merged.
    - Status: Still unresolved.
 
-6. **Qualification false positives:** `_evaluate_presence()` may treat any non-empty value as present. Empty lists and malformed email/URL values may be incorrectly accepted.
-   - Status: Requires separate verification and testing. Do not assume fixed.
+6. **Qualification false positives:** `_evaluate_presence()` could treat unusable values as present, including empty lists and malformed values.
+   - Status: Presence-value handling has been updated; changes are pending review and commit.
+   - The implementation now accepts non-empty strings and lists containing at least one non-empty string.
+   - Empty strings, whitespace-only strings, empty lists, lists without usable strings, dictionaries and numeric values are treated as `not_checked`, not `met`.
+   - Regression tests cover invalid values and confirm that non-empty email lists remain accepted.
+   - The user reports that the full test suite passed: 104 tests.
+   - Limitation: This checks whether a value is usable for presence qualification. It does not validate email syntax, URL syntax, authenticity or reachability.
 
 7. **Network hardening gaps:** DNS rebinding/TOCTOU, no overall wall-clock/request budget and no rate limiting.
    - Status: Still unresolved.
@@ -452,12 +455,14 @@ The next stage must verify this boundary before implementing an adapter or modif
 
 ### Stage 8 progress
 
-**Stage 8A — Documentation and integration-boundary design: complete, pending commit.**
+**Stage 8A — Documentation and integration-boundary design: complete and committed.**
 
 - Reviewed official Agensi documentation covering tools, skills, scripts, execution and data transfer.
 - Updated `references/architecture.md` to clarify permitted discovery-provider use and the proposed agent-mediated Agensi integration.
 - Explicitly documented that Python execution, dependency handling and structured input/output transfer remain unverified.
 - No Agensi-specific adapter or marketplace execution code has been implemented.
+- Commit: `179a2a5 Document Agensi integration boundary and limitations`.
+- Local and remote branches were synchronized at that commit.
 
 **Stage 8B — Actual Agensi environment verification: blocked.**
 
@@ -465,11 +470,22 @@ The user does not currently have an Agensi account. Consequently, actual marketp
 
 Do not implement an Agensi-specific adapter based only on assumptions or documentation. Resume this verification when access to a suitable Agensi account and agent environment becomes available.
 
-Until then, continue only with provider-independent design, documentation and independently testable improvements that do not assume an unverified Agensi execution path.
+### Independent qualification hardening
 
-### Stage 8 — Agensi Integration and Data-Handoff Design
+Work performed after Stage 8A:
 
-The objective is to determine and demonstrate how the Agensi agent can transfer discovered business records into the existing provider-independent Python core.
+- Updated qualification presence handling to reject unusable values rather than counting them as present.
+- Preserved compatibility with list-based email values used by the existing enrichment workflow.
+- Added regression tests for invalid values and non-empty email lists.
+- User-reported full test result: 104 passed.
+- Implementation and test changes are pending final review and commit.
+- Email and URL format validation remain outside the scope of this change.
+
+Until Agensi environment verification becomes possible, continue only with provider-independent design, documentation and independently testable improvements that do not assume an unverified Agensi execution path.
+
+### Next Development Task
+
+The immediate objective is to finalize and verify the qualification presence-value hardening. After that, continue with independently testable improvements to the provider-independent core. Actual Agensi handoff verification remains blocked until suitable account access is available.
 
 Preserve the current architecture:
 
@@ -479,16 +495,12 @@ Preserve the current architecture:
 - The existing workflow must continue to support manually supplied records and future providers.
 - Do not assume bundled scripts can directly invoke Agensi tools.
 
-### Planned sequence
+### Current position
 
-1. Inspect the current repository and Git state before making changes.
-2. Review the relevant official Agensi documentation for skill scripts, tool execution, script inputs, outputs and file/data transfer.
-3. Identify the supported way, if any, for an agent to pass structured discovery results to the Python package.
-4. Compare that mechanism against the existing input/output schemas and provider interface.
-5. Document the proposed integration boundary in `references/architecture.md`.
-6. Update `SKILL.md` only when the supported workflow is sufficiently established.
-7. Implement a minimal demonstrable handoff only after the execution mechanism is verified.
-8. Test the handoff independently before integrating it with the full workflow.
+- Stage 8A documentation and integration-boundary design is complete.
+- Stage 8B actual Agensi environment verification is blocked until suitable account access is available.
+- Continue with independently testable improvements that preserve the provider-independent architecture.
+- Do not implement an Agensi-specific adapter until the actual execution and data-transfer mechanism is verified.
 
 ### Important limitations
 
@@ -504,29 +516,27 @@ The immediate goal is to establish a reliable and supported data handoff, not to
 
 Start by reading this `PROJECT_STATE.md`.
 
-The next task is Stage 8 — Agensi Integration and Data-Handoff Design.
+### Immediate task: finalize qualification presence validation
 
-Before implementation:
+The qualification presence-value hardening has been implemented and the user reports 104 passing tests. The code changes are not yet committed.
 
-1. Inspect `git status -sb`.
-2. Inspect `git log -5 --oneline`.
-3. Review only the files relevant to the Agensi handoff and existing schemas/provider contract.
-4. Verify platform-specific behavior against official documentation or an actual supported environment.
-5. Preserve the existing provider-independent architecture.
+1. Review the current changes in `qualification.py` and `tests/test_qualification.py`.
+2. Make the minor test-file formatting correction if it has not already been made.
+3. Inspect the updated project state and complete Git diff.
+4. Run the relevant tests and verify the full test suite.
+5. Inspect `git diff --check`, `git diff` and `git status`.
+6. Commit and push only after verification.
+7. Confirm local and remote synchronization.
 
-Relevant existing files include:
+### Subsequent task: continue provider-independent improvements
 
-- `SKILL.md`
-- `references/architecture.md`
-- `references/input_schema.json`
-- `references/output_schema.json`
-- `src/business_lead_enrichment/discovery/provider.py`
-- `src/business_lead_enrichment/models.py`
-- `src/business_lead_enrichment/workflow.py`
+Stage 8B — actual Agensi environment verification — remains blocked because the user does not have an Agensi account.
 
-Do not ask for these files again if their current contents are already available in the conversation or project files.
+Do not implement an Agensi-specific adapter based only on assumptions or documentation.
 
-Implement one manageable step at a time. Run relevant tests before proceeding.
+Continue with independently testable improvements that preserve the provider-independent architecture. Revisit Agensi environment verification when a suitable account and agent environment are available.
+
+Do not ask for files already supplied in the current conversation unless their current repository versions are genuinely needed.
 
 ## 12. Important integrity rules
 
