@@ -66,6 +66,22 @@ class FieldValue:
     status: FieldStatus | None = None
     source_ids: list[str] = field(default_factory=list)
     
+QualificationReasonStatus = Literal[
+    "met",
+    "not_met",
+    "unknown",
+    "not_checked",
+]
+
+@dataclass
+class QualificationReason:
+    """Explanation of the result of one qualification criterion."""
+
+    criterion: str
+    status: QualificationReasonStatus
+    explanation: str
+
+
 @dataclass
 class BusinessRecord:
     """A normalized business prospect record."""
@@ -76,6 +92,9 @@ class BusinessRecord:
     fields: dict[str, FieldValue] = field(default_factory=dict)
     provenance: list[Provenance] = field(default_factory=list)
     field_sources: dict[str, list[str]] = field(default_factory=dict)
+    qualification_reasons: list[QualificationReason] = field(
+        default_factory=list
+    )
 
 
 @dataclass

@@ -27,6 +27,7 @@ from business_lead_enrichment.enrichment.website_pipeline import (
 )
 from business_lead_enrichment.workflow import run_workflow
 
+from business_lead_enrichment.workflow import run_workflow_output
 
 def valid_request():
     return {
@@ -529,3 +530,47 @@ def test_run_workflow_marks_empty_website_not_checked():
 
     assert result.records[0].fields["website"].status == "not_checked"
     assert result.processing_status == "partial"
+
+
+def test_run_workflow_output_returns_valid_json_structure():
+    record = BusinessRecord(
+        company_name="Example Agency",
+        fields={
+            "email": FieldValue(value=["hello@example.com"]),
+    })
+
+    request = valid_request()
+    request["qualification"] = {
+        "required_contact_fields": ["public_email"],
+    }
+
+    with patch(
+        "business_lead_enrichment.workflow.process_website"
+    ) as mock_process:
+        output = run_workflow_output(request, [record])
+
+    mock_process.assert_not_called()
+
+    assert output["metadata"]["processing_status"] == "partial"
+    assert output["metadata"]["result_counts"]["returned"] == 1
+    assert len(output["prospects"]) == 1
+
+    prospect = output["prospects"][0]
+
+    assert prospect["company_name"] == "Example Agency"
+    assert prospect["public_email_addresses"] == [
+        "hello@example.com"
+    ]
+    assert prospect["qualification_status"] == "qualified"
+
+
+def test_run_workflow_output_handles_invalid_request():
+    request = valid_request()
+    request["requested_prospects"] = 0
+
+    output = run_workflow_output(request, [])
+
+    assert output["metadata"]["processing_status"] == "failed"
+    assert output["metadata"]["result_counts"]["returned"] == 0
+    assert output["prospects"] == []
+    assert output["metadata"]["notes"]

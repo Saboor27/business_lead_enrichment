@@ -110,3 +110,82 @@ def test_boolean_is_not_employee_count():
     }
 
     assert evaluate_qualification(record, qualification) == "unknown"
+
+def test_qualification_reasons_are_recorded():
+    record = make_record({
+        "employee_count": FieldValue(value=25),
+        "email": FieldValue(value="hello@example.com"),
+        "instagram": FieldValue(
+            value="https://instagram.com/example"
+        ),
+    })
+
+    qualification = {
+        "minimum_company_size_employees": 10,
+        "maximum_company_size_employees": 50,
+        "required_contact_fields": ["public_email"],
+        "required_social_presence": ["instagram"],
+    }
+
+    evaluate_qualification(record, qualification)
+
+    assert len(record.qualification_reasons) == 3
+
+    assert [
+        reason.criterion for reason in record.qualification_reasons
+    ] == [
+        "company_size_employees",
+        "public_email",
+        "instagram",
+    ]
+
+    assert all(
+        reason.status == "met"
+        for reason in record.qualification_reasons
+    )
+
+
+def test_missing_required_email_has_explanation():
+    record = make_record({
+        "email": FieldValue(status="not_found"),
+    })
+
+    evaluate_qualification(
+        record,
+        {"required_contact_fields": ["public_email"]},
+    )
+
+    reason = record.qualification_reasons[0]
+
+    assert reason.criterion == "public_email"
+    assert reason.status == "not_met"
+    assert "not found" in reason.explanation.lower()
+
+
+def test_unsupported_criterion_is_not_checked():
+    record = make_record({
+        "email": FieldValue(value="hello@example.com"),
+    })
+
+    evaluate_qualification(
+        record,
+        {
+            "required_contact_fields": ["public_email"],
+            "other_criteria": ["Must have international clients"],
+        },
+    )
+
+    reason = record.qualification_reasons[1]
+
+    assert reason.criterion == "Must have international clients"
+    assert reason.status == "not_checked"
+    assert "not currently supported" in reason.explanation
+
+
+def test_no_criteria_produces_no_reasons():
+    record = make_record({})
+
+    evaluate_qualification(record, {})
+
+    assert record.qualification_status == "unknown"
+    assert record.qualification_reasons == []

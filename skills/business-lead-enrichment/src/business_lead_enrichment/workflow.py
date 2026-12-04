@@ -24,6 +24,10 @@ from business_lead_enrichment.qualification import (
 )
 from business_lead_enrichment.validation import validate_request
 
+from business_lead_enrichment.serialization import (
+    serialize_workflow_result,
+    validate_output,
+)
 
 def validate_workflow_request(
     request: Any,
@@ -214,3 +218,21 @@ def run_workflow(
         unique_records,
         errors,
     )
+
+
+def run_workflow_output(
+    request: Any,
+    records: list[BusinessRecord],
+) -> dict[str, Any]:
+    """Run the workflow and return schema-validated JSON output."""
+
+    workflow_result = run_workflow(request, records)
+
+    output = serialize_workflow_result(
+        request=request if isinstance(request, dict) else {},
+        result=workflow_result,
+    )
+
+    validate_output(output)
+
+    return output

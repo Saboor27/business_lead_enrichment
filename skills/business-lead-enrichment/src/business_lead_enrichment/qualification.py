@@ -1,9 +1,12 @@
-
 """Evidence-based qualification of business prospects."""
 
 from typing import Any
 
-from .models import BusinessRecord, FieldValue
+from .models import (
+    BusinessRecord,
+    FieldValue,
+    QualificationReason,
+)
 
 
 def _get_field(record: BusinessRecord, name: str) -> FieldValue:
@@ -18,89 +21,103 @@ def _get_field(record: BusinessRecord, name: str) -> FieldValue:
 def _evaluate_presence(
     record: BusinessRecord,
     field_name: str,
-) -> str:
+) -> tuple[str, str]:
     """Evaluate whether a required field is present."""
 
     field = _get_field(record, field_name)
 
     if field.status == "unavailable":
-        return "unknown"
+        return "unknown", "The field could not be retrieved."
 
     if field.status == "not_found":
-        return "not_met"
+        return "not_met", "The field was checked but not found."
 
     if field.status == "not_checked":
-        return "not_checked"
+        return "not_checked", "The field has not been checked."
 
     if field.status == "unknown":
-        return "unknown"
+        return "unknown", "Available evidence is insufficient."
 
-    # A None status means the value was successfully obtained.
     if field.value is None or field.value == "":
-        return "not_checked"
+        return "not_checked", "No usable field value is available."
 
-    return "met"
+    return "met", "The required field was found."
 
 
 def _evaluate_employee_range(
     record: BusinessRecord,
     qualification: dict[str, Any],
-) -> str:
+) -> tuple[str, str]:
     """Evaluate employee count against requested bounds."""
 
     minimum = qualification.get("minimum_company_size_employees")
     maximum = qualification.get("maximum_company_size_employees")
 
     if minimum is None and maximum is None:
-        return "no_criteria"
+        return "no_criteria", "No employee-count requirement was specified."
 
     field = _get_field(record, "employee_count")
 
     if field.status == "unavailable":
-        return "unknown"
+        return "unknown", "Employee count could not be retrieved."
 
     if field.status == "not_found":
-        return "not_checked"
+        return "not_checked", "Employee count was not found."
 
     if field.status == "not_checked":
-        return "not_checked"
+        return "not_checked", "Employee count has not been checked."
 
     if field.status == "unknown":
-        return "unknown"
+        return "unknown", "Available evidence is insufficient."
 
     count = field.value
 
     if isinstance(count, bool) or not isinstance(count, int):
-        return "not_checked"
+        return "not_checked", "No valid integer employee count is available."
 
     if minimum is not None and count < minimum:
-        return "not_met"
+        return (
+            "not_met",
+            f"Employee count {count} is below the minimum of {minimum}.",
+        )
 
     if maximum is not None and count > maximum:
-        return "not_met"
+        return (
+            "not_met",
+            f"Employee count {count} exceeds the maximum of {maximum}.",
+        )
 
-    return "met"
+    return "met", f"Employee count {count} is within the requested range."
 
 
 def evaluate_qualification(
     record: BusinessRecord,
     qualification: dict[str, Any] | None,
 ) -> str:
-    """Evaluate all explicit qualification criteria."""
+    """Evaluate criteria and store individual explanations."""
+
+    record.qualification_reasons = []
 
     if not qualification:
         record.qualification_status = "unknown"
         return "unknown"
 
-    results: list[str] = []
+    results = []
 
-    employee_result = _evaluate_employee_range(
+    employee_result, employee_explanation = _evaluate_employee_range(
         record,
         qualification,
     )
 
     if employee_result != "no_criteria":
         results.append(employee_result)
+        record.qualification_reasons.append(
+            QualificationReason(
+                criterion="company_size_employees",
+                status=employee_result,
+                explanation=employee_explanation,
+            )
+        )
 
     contact_mapping = {
         "public_email": "email",
@@ -111,22 +128,52 @@ def evaluate_qualification(
     for requested_field in qualification.get(
         "required_contact_fields", []
     ):
-        results.append(
-            _evaluate_presence(
-                record,
-                contact_mapping[requested_field],
+        result, explanation = _evaluate_presence(
+            record,
+            contact_mapping[requested_field],
+        )
+
+        results.append(result)
+
+        record.qualification_reasons.append(
+            QualificationReason(
+                criterion=requested_field,
+                status=result,
+                explanation=explanation,
             )
         )
 
     for requested_field in qualification.get(
         "required_social_presence", []
     ):
-        results.append(
-            _evaluate_presence(record, requested_field)
+        result, explanation = _evaluate_presence(
+            record,
+            requested_field,
         )
 
-    other_criteria = qualification.get("other_criteria", [])
-    results.extend(["not_checked"] * len(other_criteria))
+        results.append(result)
+
+        record.qualification_reasons.append(
+            QualificationReason(
+                criterion=requested_field,
+                status=result,
+                explanation=explanation,
+            )
+        )
+
+    for criterion in qualification.get("other_criteria", []):
+        results.append("not_checked")
+
+        record.qualification_reasons.append(
+            QualificationReason(
+                criterion=criterion,
+                status="not_checked",
+                explanation=(
+                    "This free-text criterion is not currently "
+                    "supported by automated evaluation."
+                ),
+            )
+        )
 
     if not results:
         status = "unknown"
