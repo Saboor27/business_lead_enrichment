@@ -56,13 +56,16 @@ class Provenance:
 
 @dataclass
 class FieldValue:
-    """A business field and its evidence status."""
+    """A business field and its evidence status.
+
+    A None status means a value was successfully obtained.
+    Availability statuses describe fields without usable values.
+    """
 
     value: Any = None
-    status: FieldStatus = "unknown"
+    status: FieldStatus | None = None
     source_ids: list[str] = field(default_factory=list)
-
-
+    
 @dataclass
 class BusinessRecord:
     """A normalized business prospect record."""
