@@ -255,22 +255,22 @@ There is no demonstrated end-to-end connection between Agensi discovery tools an
 Last verified repository state on 2026-12-05:
 
 - Branch: `main`
-- Working tree: clean
-- Local and remote branch: synchronized
-- Latest commit: `8a8f75b`
+- Latest committed revision: `eb27c75`
 - Remote: `origin/main`
+- The latest committed revision was synchronized with the remote.
+- The working tree currently has two uncommitted modifications: `PROJECT_STATE.md` and `references/architecture.md`.
 
-Last verified history:
+Last verified committed history:
 
 ```text
+eb27c75 Update project state after Stage 7
 8a8f75b Add provider-independent discovery interface
 5f26018 Make business lead enrichment package installable
 8a37ec5 Add project state and development handoff
 8d584e8 Add qualification explanations and JSON serialization
-f297f8b Integrate end-to-end lead enrichment workflow
 ```
 
-Recheck Git status and history before further changes. The above is the last verified state, not a guarantee that the repository has not changed since.
+Recheck Git status and history before further changes. This is the last verified state, not a guarantee that the repository has not changed since.
 
 ### Completed stages
 
@@ -449,6 +449,23 @@ However, it does not establish that our specific Python package can be invoked w
 The next stage must verify this boundary before implementing an adapter or modifying the Python workflow.
 
 ## 10. Immediate Next Task
+
+### Stage 8 progress
+
+**Stage 8A — Documentation and integration-boundary design: complete, pending commit.**
+
+- Reviewed official Agensi documentation covering tools, skills, scripts, execution and data transfer.
+- Updated `references/architecture.md` to clarify permitted discovery-provider use and the proposed agent-mediated Agensi integration.
+- Explicitly documented that Python execution, dependency handling and structured input/output transfer remain unverified.
+- No Agensi-specific adapter or marketplace execution code has been implemented.
+
+**Stage 8B — Actual Agensi environment verification: blocked.**
+
+The user does not currently have an Agensi account. Consequently, actual marketplace testing cannot be performed.
+
+Do not implement an Agensi-specific adapter based only on assumptions or documentation. Resume this verification when access to a suitable Agensi account and agent environment becomes available.
+
+Until then, continue only with provider-independent design, documentation and independently testable improvements that do not assume an unverified Agensi execution path.
 
 ### Stage 8 — Agensi Integration and Data-Handoff Design
 

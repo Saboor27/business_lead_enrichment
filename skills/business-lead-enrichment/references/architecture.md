@@ -8,7 +8,7 @@ Translate the customer's natural-language request into `input_schema.json`. A va
 
 ## 2. Discovery providers
 
-A discovery provider produces candidate agency records with source/provenance. Providers should conform to a common conceptual result: non-empty company name, location and website/profile links when known, and source provenance. Clutch is one possible provider, not a required or permanent dependency. Other providers may be selected only when actually available and permitted in the execution environment. No Agensi API or tool interface is defined here.
+A discovery provider produces candidate agency records with source/provenance. Providers should conform to a common conceptual result: non-empty company name, location and website/profile links when known, and source provenance. A provider may be used only when its data collection methods are permitted by the relevant source terms and applicable requirements. Do not use automated Clutch collection without separate written authorization. Other providers may be selected only when actually available and permitted in the execution environment. No Agensi API or tool interface is defined here.
 
 ## 3. Website enrichment
 
@@ -28,4 +28,10 @@ Normalize results to `output_schema.json`. Keep each source observation once in 
 
 ## Provider interchange
 
-Keep provider choice outside qualification rules. Discovery may use an available agent-platform capability or a separately implemented local provider; enrichment may be independently enabled or omitted. The concrete invocation, execution location, and data exchange are platform-specific and intentionally unspecified until verified.
+Keep provider choice outside qualification rules. Discovery may use an available agent-platform capability or a separately implemented local provider; enrichment may be independently enabled or omitted.
+
+Agensi is the intended primary marketplace route. The proposed integration is agent-mediated: the agent uses available and permitted discovery tools, normalizes their results into the canonical business-record contract, and passes those records to the provider-independent Python workflow through a supported execution and data-transfer mechanism.
+
+This integration path has not been demonstrated. The availability of a suitable Python execution environment, dependency handling, and structured input/output transfer must be verified in the actual target environment before an adapter is implemented or marketplace compatibility is claimed.
+
+The Python core must remain independent of Agensi and support other providers or manually supplied records.
