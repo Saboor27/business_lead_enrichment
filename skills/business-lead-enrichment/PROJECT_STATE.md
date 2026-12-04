@@ -1,6 +1,6 @@
 # Project State — Business Lead Enrichment Agent Skill
 
-_Last updated: 2026-12-04_
+_Last updated: 2026-12-05_
 
 ## 1. Project objective
 
@@ -15,7 +15,11 @@ The intended workflow is:
 5. Deduplicate records while preserving useful information and provenance.
 6. Return schema-validated JSON and accurately report processing status.
 
-This is intended to become a usable Agent Skill, not merely a Python library. Actual Agensi.io runtime capabilities and integrations remain unverified.
+The intended product is a usable Agent Skill, not merely a Python library.
+
+The current marketplace direction is to design primarily for Agensi users while keeping the Python core provider-independent.
+
+Actual end-to-end execution in the Agensi marketplace remains unverified.
 
 ## 2. Repository and skill location
 
@@ -51,9 +55,38 @@ Important: the legacy root-level `leadscraper/` project is separate. Do not over
 ### Product boundary
 
 - Portable skill with provider adapters.
-- Clutch may be one discovery provider, but must not be hard-coded as the only provider.
+- Agensi is the primary marketplace route, not a hard dependency of the Python core.
+- The Python package must remain independent of Agensi and support other providers or manually supplied records.
+- Clutch may be considered as a provider only if its use is permitted. Do not resume automated Clutch collection without written authorization.
 - No Agensi APIs, tools, permissions or runtime behavior may be invented.
 - Verify platform capabilities using official documentation or an actual supported environment before claiming execution support.
+
+### Intended Agensi integration boundary
+
+The current proposed architecture is:
+
+1. The Agensi agent interprets the customer's request.
+2. The agent uses available and permitted Agensi discovery tools.
+3. The agent normalizes discovered business data into the project's canonical JSON data contract.
+4. The data is passed to the provider-independent Python core through a supported execution and data-transfer mechanism.
+5. The Python core performs enrichment, qualification, deduplication and output validation.
+6. The agent presents the results to the customer.
+
+This is a proposed integration design, not a demonstrated working execution path.
+
+Important Agensi findings:
+
+- Agensi exposes marketplace tools through its agent/MCP control plane.
+- The agent can discover, quote and run available tools.
+- Data tools may use provider accounts and charge the user's Agensi balance.
+- Skill instructions can declare marketplace tools.
+- Bundled scripts cannot directly invoke Agensi tools themselves.
+- Script execution and file/data transfer have platform-specific constraints.
+- Agensi tool availability, prices and underlying provider terms may vary.
+
+The agent-to-Python handoff must be verified before implementation is treated as complete.
+
+Do not assume that a Python package can run as a conventional multi-module application inside the Agensi marketplace environment.
 
 ### Data collection and privacy
 
@@ -63,6 +96,8 @@ Important: the legacy root-level `leadscraper/` project is separate. Do not over
 - Do not bypass access controls.
 - Do not fabricate company details, employee counts, social links or follower counts.
 - Public social data may be unavailable; report that accurately.
+- Agensi access to a provider does not automatically establish unrestricted rights to store, redistribute or resell that provider's data.
+- Check relevant underlying provider terms before commercial reuse or redistribution.
 
 ### Enrichment scope
 
@@ -105,6 +140,7 @@ Processing status is independent of qualification:
 ### Deduplication
 
 Current deduplication is conservative:
+
 - normalized website/domain/path comparison;
 - normalized profile URL comparison;
 - exact normalized company name plus normalized location fallback;
@@ -127,24 +163,32 @@ skills/business-lead-enrichment/
   SKILL.md
   README.md
   pyproject.toml
+  PROJECT_STATE.md
   references/
     input_schema.json
     output_schema.json
     architecture.md
     assumptions.md
-  src/business_lead_enrichment/
-    __init__.py
-    models.py
-    validation.py
-    qualification.py
-    deduplication.py
-    workflow.py
-    serialization.py
-    enrichment/
-      fetch.py
-      website.py
-      website_pipeline.py
-      record_enrichment.py
+  src/
+    business_lead_enrichment/
+      __init__.py
+      models.py
+      validation.py
+      qualification.py
+      deduplication.py
+      workflow.py
+      serialization.py
+      discovery/
+        __init__.py
+        provider.py
+      enrichment/
+        fetch.py
+        website.py
+        website_pipeline.py
+        record_enrichment.py
+      references/
+        input_schema.json
+        output_schema.json
   tests/
     test_validation.py
     test_qualification.py
@@ -155,9 +199,8 @@ skills/business-lead-enrichment/
     test_workflow.py
     test_record_enrichment.py
     test_serialization.py
+    test_discovery_provider.py
 ```
-
-The discovery/provider adapter is not implemented yet.
 
 ### Implemented behavior
 
@@ -171,32 +214,77 @@ The discovery/provider adapter is not implemented yet.
 - Workflow for records supplied to it.
 - JSON serialization and output-schema validation.
 - Count consistency checks.
+- Provider-independent discovery interface using a Python Protocol.
+- DiscoveryResult model for provider records, processing status and errors.
+- Contract tests for the discovery provider interface.
 
-Important: `run_workflow(request, records)` and `run_workflow_output(request, records)` require records to be supplied already. They do not discover prospects.
+### Discovery interface
 
+The provider interface is located at:
+
+`src/business_lead_enrichment/discovery/provider.py`
+
+It defines a runtime-checkable `DiscoveryProvider` Protocol with a `discover(request)` method returning `DiscoveryResult`.
+
+The `DiscoveryResult` model contains:
+
+- `records`: discovered BusinessRecord objects.
+- `processing_status`: completed, partial or failed.
+- `errors`: discovery-related error messages.
+
+This establishes a common contract for future discovery providers.
+
+Important distinction:
+
+The provider interface is implemented, but no concrete discovery provider currently exists.
+
+The interface tests verify the contract. They do not demonstrate actual business discovery.
+
+### Existing workflow limitation
+
+`run_workflow(request, records)` and `run_workflow_output(request, records)` require records to be supplied already.
+
+They do not discover prospects.
+
+There is no demonstrated end-to-end connection between Agensi discovery tools and the Python workflow.
 
 ## 6. Git State and Completed Stages
 
 ### Current Git State
 
-Stage 6 packaging changes have been implemented and tested locally but have not yet been committed.
+Last verified repository state on 2026-12-05:
 
-The latest committed Git history must be checked with `git log` before making further changes.
+- Branch: `main`
+- Working tree: clean
+- Local and remote branch: synchronized
+- Latest commit: `8a8f75b`
+- Remote: `origin/main`
 
-Last recorded Git history (2026-12-04):
+Last verified history:
 
 ```text
+8a8f75b Add provider-independent discovery interface
+5f26018 Make business lead enrichment package installable
+8a37ec5 Add project state and development handoff
 8d584e8 Add qualification explanations and JSON serialization
 f297f8b Integrate end-to-end lead enrichment workflow
-f381605 Implement website fetching and enrichment
-274e2c6 Implement prospect qualification and deduplication
-d698d38 Implement skill foundation and request validation
 ```
-### Completed Stages
 
-Stages 1–5 are implemented in the existing Git history.
+Recheck Git status and history before further changes. The above is the last verified state, not a guarantee that the repository has not changed since.
 
-Stage 6 — Packaging and Execution Readiness:
+### Completed stages
+
+1. **Foundation and request validation** — commit `d698d38`.
+2. **Qualification and deduplication** — commit `274e2c6`.
+3. **Website fetching and enrichment** — commit `f381605`.
+4. **End-to-end workflow for supplied records** — commit `f297f8b`.
+5. **Qualification explanations and JSON serialization** — commit `8d584e8`.
+6. **Packaging and execution readiness** — commit `5f26018`.
+7. **Provider-independent discovery interface** — commit `8a8f75b`.
+
+### Stage 6 — Packaging and execution readiness
+
+Implemented:
 
 - Added `requests>=2.31,<3` to core dependencies because the workflow imports website-fetching functionality.
 - Configured setuptools to include JSON schemas in the installed package.
@@ -205,43 +293,81 @@ Stage 6 — Packaging and Execution Readiness:
 - Built and installed the wheel in a separate virtual environment.
 - Verified imports and schema loading outside the source repository.
 - Executed the installed workflow successfully using a test record.
-- Ran the project test suite: 98 tests passed.
+
+Verification:
+
+- 98 tests passed.
 - `git diff --check` reported no whitespace errors.
+- Wheel installation and package checks succeeded.
 
 The installed workflow test used a record without a website. It correctly returned partial processing status and unknown qualification status.
 
-Important limitation: Stage 6 verifies packaging and execution of the existing workflow. It does not implement business discovery, a provider integration, or Agensi marketplace execution.
+Limitation: Stage 6 verified packaging and execution of the existing workflow. It did not implement business discovery or Agensi marketplace execution.
 
-Stage 6 changes are not committed yet.
+### Stage 7 — Provider-independent discovery interface
 
-1. **Foundation and request validation** — commit `d698d38`.
-2. **Qualification and deduplication** — commit `274e2c6`.
-3. **Website fetching and enrichment** — commit `f381605`.
-4. **End-to-end workflow for supplied records** — commit `f297f8b`.
-5. **Qualification explanations and JSON serialization** — commit `8d584e8`.
+Implemented:
 
-Last reported full test suite: **98 tests passed**. Also reported clean `compileall` and `git diff --check` at Stage 5. These are historical results; rerun tests when needed and do not assume they still pass after changes.
+- Added `DiscoveryResult` to `models.py`.
+- Added `discovery/__init__.py`.
+- Added `discovery/provider.py` with the `DiscoveryProvider` Protocol.
+- Added `tests/test_discovery_provider.py`.
+- Added tests for protocol conformance, request handling, default result values and rejection of an invalid provider object.
+
+Verification:
+
+- Full project test suite: 102 tests passed.
+- `git diff --check` clean.
+- Commit: `8a8f75b Add provider-independent discovery interface`.
+- Local and remote branches were synchronized at that commit.
+
+Limitation: Stage 7 implements the provider contract only. It does not implement a real discovery provider or connect discovery to the workflow.
 
 ## 7. Independent audit findings
 
-A GitHub Copilot audit of commit `8d584e8a450ea062877f0350092b6946dff2866c` found significant product and architecture gaps. Copilot did not modify files and could not independently run the tests or inspect the local working tree.
+A GitHub Copilot audit of commit `8d584e8a450ea062877f0350092b6946dff2866c` found significant product and architecture gaps.
 
-Findings to verify and address:
+Copilot did not modify files and could not independently run the tests or inspect the local working tree.
 
-1. **No discovery implementation:** workflow requires pre-existing `BusinessRecord` objects. No provider interface or discovery adapter exists.
+The findings below describe the state at the time of that audit. Subsequent changes have addressed some of them.
+
+### Original findings and current status
+
+1. **No discovery implementation:** workflow requires pre-existing `BusinessRecord` objects.
+   - Status: Provider-independent interface has since been implemented.
+   - Remaining: No concrete discovery provider exists.
+
 2. **No demonstrated skill execution path:** `SKILL.md` describes a workflow but there is no CLI or verified Agensi execution adapter.
-3. **Dependency packaging risk:** `requests` is an optional `fetch` extra, but the main workflow imports the fetch/enrichment chain unconditionally. A clean core installation may fail to import the workflow.
-4. **Schema packaging risk:** JSON schemas are in `references/` outside the Python package. Current setuptools configuration does not explicitly include them in a wheel.
+   - Status: Still unresolved. Agensi-to-Python execution and data handoff must be verified.
+
+3. **Dependency packaging risk:** `requests` was an optional fetch extra, but the main workflow imports the fetch/enrichment chain unconditionally.
+   - Status: Addressed in Stage 6 by making requests a core dependency.
+
+4. **Schema packaging risk:** JSON schemas were in `references/` outside the Python package.
+   - Status: Addressed in Stage 6 by packaging schema copies and updating schema loaders.
+
 5. **Deduplication loses complementary evidence:** first matching record is retained; later records are dropped rather than merged.
+   - Status: Still unresolved.
+
 6. **Qualification false positives:** `_evaluate_presence()` may treat any non-empty value as present. Empty lists and malformed email/URL values may be incorrectly accepted.
+   - Status: Requires separate verification and testing. Do not assume fixed.
+
 7. **Network hardening gaps:** DNS rebinding/TOCTOU, no overall wall-clock/request budget and no rate limiting.
+   - Status: Still unresolved.
+
 8. **Provenance is not mandatory for every material fact.**
+   - Status: Requires further review.
+
 9. **CSV is accepted but ignored.**
+   - Status: Still unresolved. JSON remains the only implemented canonical output.
+
 10. **Legacy documentation drift:** root README/requirements may describe legacy Clutch and authenticated social-login behavior that conflicts with the new skill's product boundary.
+    - Status: Requires separate review. Do not casually modify the legacy project.
+
 11. **Marketplace readiness is unverified:** no real Agensi runtime execution has been demonstrated.
+    - Status: Still unresolved.
 
 Treat these as audit findings and risks, not as fixes already made.
-
 
 ## 8. Packaging and Dependencies
 
@@ -272,7 +398,7 @@ The original schema files remain in:
 
 The validation and serialization modules resolve schemas relative to their installed package directory.
 
-Stage 6 verification:
+### Stage 6 verification
 
 - Wheel built successfully.
 - Packaged schemas were present in the installed environment.
@@ -282,56 +408,120 @@ Stage 6 verification:
 
 These checks do not demonstrate business discovery or provider integration.
 
-## 9. Current `SKILL.md` facts
+## 9. Current SKILL.md and architecture facts
 
-`SKILL.md` is careful not to claim unsupported Agensi capabilities. It documents request interpretation, discovery/enrichment/qualification/dedup/output stages, privacy restrictions, missing data and platform limitations.
+### SKILL.md
 
-However, it is currently more of a workflow specification than an executable invocation guide. An actual execution path must be designed and tested without inventing platform-specific APIs.
+`SKILL.md` currently:
+
+- Defines the purpose of the skill.
+- Describes request interpretation and validation requirements.
+- Defines the discovery, enrichment, qualification, deduplication and output stages.
+- Documents privacy and access restrictions.
+- Explains missing data and processing status.
+- Avoids claiming unsupported Agensi capabilities.
+- States that actual execution depends on the capabilities of the agent environment.
+
+It remains primarily a workflow specification rather than a verified executable invocation guide.
+
+### architecture.md
+
+`references/architecture.md` documents:
+
+- Request interpretation.
+- Discovery provider boundaries.
+- Website enrichment.
+- Qualification.
+- Deduplication.
+- Output normalization.
+- Provider interchange.
+
+The provider-independent interface now exists in Python, but the platform-specific execution and data-transfer mechanism remains unspecified.
+
+### Agensi integration research
+
+Official Agensi documentation was reviewed during the project.
+
+The research supports an agent-mediated approach: marketplace agents invoke Agensi tools and can use tool results in a skill workflow.
+
+However, it does not establish that our specific Python package can be invoked with the necessary inputs and outputs in the actual marketplace runtime.
+
+The next stage must verify this boundary before implementing an adapter or modifying the Python workflow.
 
 ## 10. Immediate Next Task
 
-### Stage 7 — Provider Interface and Discovery
+### Stage 8 — Agensi Integration and Data-Handoff Design
 
-The next stage is to design and implement a provider-independent business discovery interface.
+The objective is to determine and demonstrate how the Agensi agent can transfer discovered business records into the existing provider-independent Python core.
 
-Planned sequence:
+Preserve the current architecture:
 
-1. Inspect the existing repository and Git state before making changes.
-2. Define the discovery provider interface and its expected input/output contract.
-3. Create provider contract tests.
-4. Implement a provider using publicly accessible and permitted business information.
-5. Integrate discovery with the existing workflow.
+- Agensi remains the primary marketplace discovery route.
+- Agensi-specific logic must not enter the provider-independent core.
+- The canonical JSON data contract remains the interchange format.
+- The existing workflow must continue to support manually supplied records and future providers.
+- Do not assume bundled scripts can directly invoke Agensi tools.
 
-Preserve the existing architecture.
+### Planned sequence
 
-Do not assume Agensi provides any API, integration, or capability until verified.
+1. Inspect the current repository and Git state before making changes.
+2. Review the relevant official Agensi documentation for skill scripts, tool execution, script inputs, outputs and file/data transfer.
+3. Identify the supported way, if any, for an agent to pass structured discovery results to the Python package.
+4. Compare that mechanism against the existing input/output schemas and provider interface.
+5. Document the proposed integration boundary in `references/architecture.md`.
+6. Update `SKILL.md` only when the supported workflow is sufficiently established.
+7. Implement a minimal demonstrable handoff only after the execution mechanism is verified.
+8. Test the handoff independently before integrating it with the full workflow.
 
-Do not implement access-control bypasses or use credentials, cookies, or private sessions.
+### Important limitations
 
-The existing workflow currently accepts pre-supplied business records. Business discovery is not yet implemented.
+- Do not invent Agensi APIs, tool names, runtime behavior or permissions.
+- Do not assume Python scripts can invoke marketplace tools directly.
+- Do not assume marketplace tool results can be passed to arbitrary local files.
+- Do not assume that a skill can install arbitrary dependencies or run a conventional multi-module Python application.
+- Do not claim marketplace execution works until tested in the actual target environment.
+
+The immediate goal is to establish a reliable and supported data handoff, not to add more discovery features prematurely.
 
 ## 11. How to Resume Work
 
-Start by reading this PROJECT_STATE.md file.
+Start by reading this `PROJECT_STATE.md`.
 
-The next task is Stage 7 — Provider Interface and Discovery.
+The next task is Stage 8 — Agensi Integration and Data-Handoff Design.
 
 Before implementation:
 
-1. Inspect `git status --short`.
+1. Inspect `git status -sb`.
 2. Inspect `git log -5 --oneline`.
-3. Review only the files relevant to the provider interface and workflow integration.
-4. Preserve existing architecture and decisions.
+3. Review only the files relevant to the Agensi handoff and existing schemas/provider contract.
+4. Verify platform-specific behavior against official documentation or an actual supported environment.
+5. Preserve the existing provider-independent architecture.
 
-Implement one manageable step at a time and run relevant tests before proceeding.
+Relevant existing files include:
 
-Do not assume that discovery or provider integration already exists.
+- `SKILL.md`
+- `references/architecture.md`
+- `references/input_schema.json`
+- `references/output_schema.json`
+- `src/business_lead_enrichment/discovery/provider.py`
+- `src/business_lead_enrichment/models.py`
+- `src/business_lead_enrichment/workflow.py`
+
+Do not ask for these files again if their current contents are already available in the conversation or project files.
+
+Implement one manageable step at a time. Run relevant tests before proceeding.
 
 ## 12. Important integrity rules
 
 - Do not describe the project as marketplace-ready until execution has been demonstrated in the actual target environment.
-- Do not describe discovery as implemented until a provider can actually discover records.
+- Do not describe discovery as implemented until a concrete provider can actually discover records.
+- Distinguish a provider interface from a working provider.
 - Do not claim CSV output is supported.
 - Do not imply the legacy `leadscraper/` package is part of the new skill.
+- Do not resume automated Clutch collection without written authorization.
 - Do not claim historical test results are current without rerunning tests.
+- Do not claim Agensi integration works based solely on documentation.
+- Preserve the provider-independent Python core.
 - Prefer a small, demonstrable MVP over a large collection of unverified features.
+- Inspect `git diff` and `git status` before committing.
+- Update this document at the end of each meaningful development stage.
